@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>酒店评论智能分析</title>
+<style>
+body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);min-height:100vh;margin:0;color:#fff}
+.wrap{max-width:820px;margin:0 auto;padding:32px 16px}
+.card{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);
+border-radius:20px;padding:28px;margin-bottom:18px}
+h1{margin:0 0 6px}.sub{opacity:.75;font-size:14px;margin-bottom:20px}
+select,button{padding:12px;border-radius:10px;border:none;font-size:16px;margin-right:10px}
+button{background:#00c9a7;color:#fff;font-weight:600;cursor:pointer}
+.bar{height:12px;border-radius:6px;background:rgba(255,255,255,.18);overflow:hidden}
+.fill{height:100%;background:#00c9a7}
+.row{display:flex;justify-content:space-between;margin:14px 0 6px}
+.tag{display:inline-block;padding:4px 12px;border-radius:20px;margin:4px 6px 4px 0;font-size:14px}
+.pro{background:rgba(0,201,167,.25)}.con{background:rgba(255,107,107,.25)}
+.review{opacity:.9;font-size:14px;margin:8px 0}
+.big{font-size:40px;font-weight:700}
+</style></head><body><div class="wrap">
+<div class="card">
+<h1>酒店评论智能分析</h1>
+<div class="sub">BERT 情感分析 + 方面级拆解 · 演示数据为虚构酒店</div>
+<select id="hotel"></select><select id="room"></select>
+<button onclick="analyze()">分析</button>
+</div>
+<div class="card" id="result" style="display:none"></div>
+</div>
+<script>
+let DATA=null;
+async function init(){
+  DATA=await (await fetch('/api/hotels')).json();
+  const h=document.getElementById('hotel');
+  DATA.hotels.forEach(x=>h.add(new Option(x.name+' · '+x.city,x.id)));
+  h.onchange=fillRooms; fillRooms();
+}
+function fillRooms(){
+  const hotel=DATA.hotels.find(x=>x.id===document.getElementById('hotel').value);
+  const r=document.getElementById('room'); r.innerHTML='';
+  hotel.room_types.forEach(x=>r.add(new Option(x.name,x.id)));
+}
+async function analyze(){
+  const hotel=document.getElementById('hotel').value;
+  const room=document.getElementById('room').value;
+  const d=await (await fetch(`/api/analyze?hotel=${hotel}&room=${room}`)).json();
+  let html=`<div class="big">${(d['整体好评率']*100).toFixed(0)}% 好评</div>
+  <div class="sub">${d['酒店']} · ${d['房型']} · 共 ${d['评论总数']} 条评论</div>`;
+  html+='<div>'+d['总结']['优点'].map(x=>`<span class="tag pro">✓ ${x}</span>`).join('')
+       +d['总结']['缺点'].map(x=>`<span class="tag con">✗ ${x}</span>`).join('')+'</div>';
+  for(const [name,s] of Object.entries(d['方面分析'])){
+    html+=`<div class="row"><span>${name}</span><span>好评率 ${(s['好评率']*100).toFixed(0)}%（${s['提及次数']} 条）</span></div>
+    <div class="bar"><div class="fill" style="width:${s['好评率']*100}%"></div></div>`;
+  }
+  html+='<h3>代表评论</h3>'+d['评论明细'].slice(0,5)
+    .map(x=>`<div class="review">${x['情感']==='好评'?'😊':'😞'} ${x['评论']}</div>`).join('');
+  const el=document.getElementById('result');
+  el.innerHTML=html; el.style.display='block';
+}
+init();
+</script></body></html>

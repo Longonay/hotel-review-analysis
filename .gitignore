@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+deploy_model/
+sentiment_model/
+*.zip
+*.pem
+.env

@@ -1,0 +1,4 @@
+# 仅在使用 BERT/ONNX 模型推理时需要；词典降级模式零依赖
+onnxruntime
+tokenizers
+numpy
